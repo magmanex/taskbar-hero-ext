@@ -11,7 +11,7 @@ const STAGE_DEFS = [
   { section: 'nightmare', label: '1-1' },
   { section: 'nightmare', label: '1-9' },
   { section: 'nightmare', label: '3-5' },
-  { section: 'hell',      label: '3-5' },
+  { section: 'hell',      label: '2-5' },
   { section: 'torment',   label: '1-3' },
 ];
 
