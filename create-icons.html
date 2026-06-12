@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Taskbar Hero — Generate Icons</title>
+<style>
+  body { background: #1a0c04; color: #f0c040; font-family: sans-serif; padding: 20px; }
+  h2   { margin-bottom: 16px; }
+  .previews { display: flex; gap: 20px; align-items: flex-end; margin: 20px 0; }
+  .preview-box { text-align: center; }
+  .preview-box p { font-size: 12px; color: #8a6420; margin-top: 6px; }
+  canvas { image-rendering: pixelated; display: block; }
+  button {
+    background: linear-gradient(180deg, #3e2210, #1e0c02);
+    border: 1px solid #c8860a;
+    border-radius: 6px;
+    color: #f0c040;
+    font-size: 1rem;
+    padding: 10px 28px;
+    cursor: pointer;
+  }
+  button:hover { background: linear-gradient(180deg, #5a3010, #2e1404); }
+  .note { margin-top: 16px; font-size: 0.8rem; color: #6b4a10; line-height: 1.6; }
+</style>
+</head>
+<body>
+<h2>⚔️ Taskbar Hero — Icon Generator</h2>
+<p style="color:#8a6420;font-size:0.85rem">กดปุ่มด้านล่างเพื่อสร้างและดาวน์โหลด icon ทั้ง 4 ขนาด แล้วนำไปแทนที่ไฟล์ในโฟลเดอร์ <code>icons/</code></p>
+
+<div class="previews" id="previews"></div>
+
+<button onclick="generateAll()">⬇ สร้างและดาวน์โหลด Icons (16 / 32 / 48 / 128)</button>
+
+<div class="note">
+  หลังดาวน์โหลด:<br>
+  1. ย้ายไฟล์ icon16.png, icon32.png, icon48.png, icon128.png ไปใส่ในโฟลเดอร์ <strong>icons/</strong><br>
+  2. ไปที่ chrome://extensions แล้วกด Reload extension
+</div>
+
+<script>
+// ── Pixel art: 16×16 knight ────────────────────────────────
+// Colors
+const T  = null;           // transparent
+const R  = '#dd3300';      // red plume bright
+const r  = '#881100';      // red plume dark
+const D  = '#1e1e30';      // dark steel
+const d  = '#12121e';      // darkest steel (outline)
+const G  = '#3a3a58';      // steel highlight
+const g  = '#2a2a44';      // mid steel
+const Y  = '#ffaa00';      // gold visor glow
+const y  = '#cc7700';      // dark gold
+
+// 16 rows × 16 cols
+const ART = [
+  [T,T,T,T,T,T,r,R,r,T,T,T,T,T,T,T],  //  0  plume tip
+  [T,T,T,T,T,r,R,R,R,r,T,T,T,T,T,T],  //  1
+  [T,T,T,T,r,R,R,R,R,R,r,T,T,T,T,T],  //  2  plume body
+  [T,T,T,T,T,r,r,R,r,r,T,T,T,T,T,T],  //  3  plume base
+  [T,T,T,T,T,d,D,D,D,d,T,T,T,T,T,T],  //  4  helmet top
+  [T,T,T,T,d,D,G,G,G,D,d,T,T,T,T,T],  //  5
+  [T,T,T,d,D,G,G,G,G,G,D,d,T,T,T,T],  //  6  helmet wide
+  [T,T,T,d,D,G,Y,Y,Y,G,D,d,T,T,T,T],  //  7  visor glow
+  [T,T,T,d,D,G,y,Y,y,G,D,d,T,T,T,T],  //  8  visor slit
+  [T,T,T,d,D,G,G,G,G,G,D,d,T,T,T,T],  //  9  chin
+  [T,T,T,d,D,D,d,D,d,D,D,d,T,T,T,T],  // 10  neck
+  [T,T,d,D,D,D,D,D,D,D,D,D,d,T,T,T],  // 11  shoulders
+  [T,T,d,G,D,D,g,D,g,D,D,G,d,T,T,T],  // 12  pauldron detail
+  [T,T,d,D,D,g,D,D,D,g,D,D,d,T,T,T],  // 13  chest
+  [T,T,T,d,D,D,D,D,D,D,D,d,T,T,T,T],  // 14  lower chest
+  [T,T,T,T,d,D,D,D,D,D,d,T,T,T,T,T],  // 15  base
+];
+
+function drawKnight(ctx, size, withBg) {
+  const s = size / 16;
+
+  if (withBg) {
+    // Dark circular background
+    const cx = size / 2, cy = size / 2, r = size / 2 - 1;
+    const grd = ctx.createRadialGradient(cx, cy * 0.7, 0, cx, cy, r);
+    grd.addColorStop(0, '#2a1808');
+    grd.addColorStop(1, '#0d0600');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gold border ring
+    ctx.strokeStyle = '#8b5e15';
+    ctx.lineWidth = Math.max(1, size / 48);
+    ctx.stroke();
+    // Inner ring
+    ctx.strokeStyle = '#4a2e08';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - Math.max(2, size / 24), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Offset so art is centred for larger sizes
+  const offX = withBg ? Math.round((size - 16 * s) / 2) : 0;
+  const offY = withBg ? Math.round((size - 16 * s) / 2) - Math.round(s * 0.5) : 0;
+
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const color = ART[y][x];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(offX + Math.round(x * s), offY + Math.round(y * s), Math.ceil(s), Math.ceil(s));
+    }
+  }
+}
+
+function makeCanvas(size) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  return cv;
+}
+
+function download(canvas, filename) {
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+function generateAll() {
+  const previews = document.getElementById('previews');
+  previews.innerHTML = '';
+
+  [[16, false], [32, false], [48, true], [128, true]].forEach(([size, bg], i) => {
+    const cv = makeCanvas(size);
+    drawKnight(cv.getContext('2d'), size, bg);
+
+    // Show preview (scaled up so it's visible)
+    const display = makeCanvas(size < 48 ? 64 : size);
+    const dCtx = display.getContext('2d');
+    dCtx.imageSmoothingEnabled = false;
+    dCtx.drawImage(cv, 0, 0, display.width, display.height);
+    display.style.width  = '80px';
+    display.style.height = '80px';
+
+    const box = document.createElement('div');
+    box.className = 'preview-box';
+    box.appendChild(display);
+    box.appendChild(Object.assign(document.createElement('p'), { textContent: `icon${size}.png` }));
+    previews.appendChild(box);
+
+    setTimeout(() => download(cv, `icon${size}.png`), i * 400);
+  });
+}
+
+// Auto-preview on load
+window.onload = () => {
+  const previews = document.getElementById('previews');
+  [[16, false], [32, false], [48, true], [128, true]].forEach(([size, bg]) => {
+    const cv = makeCanvas(size);
+    drawKnight(cv.getContext('2d'), size, bg);
+
+    const display = makeCanvas(size < 48 ? 64 : size);
+    const dCtx = display.getContext('2d');
+    dCtx.imageSmoothingEnabled = false;
+    dCtx.drawImage(cv, 0, 0, display.width, display.height);
+    display.style.width  = '80px';
+    display.style.height = '80px';
+
+    const box = document.createElement('div');
+    box.className = 'preview-box';
+    box.appendChild(display);
+    box.appendChild(Object.assign(document.createElement('p'), { textContent: `icon${size}.png` }));
+    previews.appendChild(box);
+  });
+};
+</script>
+</body>
+</html>

@@ -343,7 +343,7 @@ function startTickLoop() {
 }
 
 // ── Storage change listener (alarm fired while popup open) ─
-chrome.storage.onChanged.addListener(changes => {
+if (typeof chrome !== 'undefined' && chrome.storage) chrome.storage.onChanged.addListener(changes => {
   if (!changes.stages) return;
   const stages = changes.stages.newValue || {};
   getActiveStages().forEach(s => {
@@ -393,16 +393,23 @@ function initResetAll() {
 
 // ── Init ──────────────────────────────────────────────────
 async function init() {
-  const data = await chrome.storage.local.get(['settings', 'customStages', 'disabledDefaults']);
-  cooldownMs   = data.settings?.cooldownMs ?? DEFAULT_COOLDOWN_MS;
-  customStages = data.customStages ?? [];
-  disabledSet  = new Set(data.disabledDefaults ?? []);
+  const hasAPI = typeof chrome !== 'undefined' && chrome.storage;
+
+  if (hasAPI) {
+    const data = await chrome.storage.local.get(['settings', 'customStages', 'disabledDefaults']);
+    cooldownMs   = data.settings?.cooldownMs ?? DEFAULT_COOLDOWN_MS;
+    customStages = data.customStages ?? [];
+    disabledSet  = new Set(data.disabledDefaults ?? []);
+  }
 
   buildUI();
   initSettings();
   initResetAll();
-  await refreshAll();
-  startTickLoop();
+
+  if (hasAPI) {
+    await refreshAll();
+    startTickLoop();
+  }
 }
 
 init();
