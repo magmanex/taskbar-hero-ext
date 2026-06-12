@@ -10,8 +10,9 @@ const STAGE_DEFS = [
   { section: 'normal',    label: '2-8' },
   { section: 'nightmare', label: '1-1' },
   { section: 'nightmare', label: '1-9' },
-  { section: 'hell',      label: '2-2' },
-  { section: 'hell',      label: '2-5' },
+  { section: 'nightmare', label: '3-5' },
+  { section: 'hell',      label: '3-5' },
+  { section: 'torment',   label: '1-3' },
 ];
 
 const SECTION_META = {
