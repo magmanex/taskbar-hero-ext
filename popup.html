@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taskbar Hero Cooldown</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  width: 360px;
+  background: #0f0f1a;
+  color: #e0e0f0;
+  font-family: 'Segoe UI', sans-serif;
+  padding: 0 0 12px;
+  min-width: 360px;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid #1e1e35;
+  background: #12122a;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-icon { font-size: 1.2rem; }
+
+.header-text h1 {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #a78bfa;
+  letter-spacing: 1px;
+}
+
+.header-text p {
+  font-size: 0.65rem;
+  color: #6b7280;
+  margin-top: 1px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.header-btn {
+  background: #1e1e35;
+  border: 1px solid #2d2d55;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 0.68rem;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.header-btn:hover { background: #2d2d55; color: #a5b4fc; }
+.header-btn.active { background: #2d2d55; color: #a5b4fc; border-color: #6366f1; }
+
+/* ── Settings Panel ── */
+.settings-panel {
+  background: #0d0d1f;
+  border-bottom: 1px solid #1e1e35;
+  padding: 10px 14px;
+}
+.settings-panel.hidden { display: none; }
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-label {
+  font-size: 0.7rem;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
+.settings-input {
+  background: #1e1e35;
+  border: 1px solid #2d2d55;
+  border-radius: 5px;
+  color: #e0e0f0;
+  font-size: 0.75rem;
+  padding: 4px 6px;
+  width: 54px;
+  text-align: center;
+}
+.settings-input:focus { outline: none; border-color: #6366f1; }
+
+.settings-unit {
+  font-size: 0.68rem;
+  color: #6b7280;
+}
+
+.settings-save {
+  margin-left: auto;
+  background: #1e1e35;
+  border: 1px solid #4f46e5;
+  border-radius: 5px;
+  color: #a5b4fc;
+  font-size: 0.68rem;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.settings-save:hover { background: #2d2d55; }
+
+.settings-hint {
+  font-size: 0.6rem;
+  color: #374151;
+  margin-top: 5px;
+}
+
+/* ── Section ── */
+.section { padding: 10px 14px 0; }
+
+.section-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.section-label.normal    { background: #1e3a5f; color: #60a5fa; }
+.section-label.nightmare { background: #3b1f5e; color: #c084fc; }
+.section-label.hell      { background: #5e1f1f; color: #f87171; }
+.section-label.torment   { background: #2d1a00; color: #fb923c; }
+
+/* ── Stage row ── */
+.stage-row {
+  display: flex;
+  align-items: center;
+  background: #1a1a2e;
+  border: 1px solid #2d2d4e;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, opacity 0.2s;
+}
+.stage-row:hover { border-color: #4f46e5; }
+.stage-row.active { border-color: #f59e0b; background: #1f1a0e; }
+.stage-row.ready  {
+  border-color: #10b981;
+  background: #0d2018;
+  animation: pulseRow 1.8s ease-in-out infinite;
+}
+.stage-row.disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.stage-row.disabled:hover { border-color: #2d2d4e; }
+.stage-row.disabled .action-btn { pointer-events: none; }
+
+@keyframes pulseRow {
+  0%, 100% { box-shadow: 0 0 0 0 #10b98100; }
+  50%       { box-shadow: 0 0 0 4px #10b98133; }
+}
+
+.stage-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  min-width: 36px;
+  color: #e0e0f0;
+}
+
+.section-normal    .stage-name { color: #93c5fd; }
+.section-nightmare .stage-name { color: #d8b4fe; }
+.section-hell      .stage-name { color: #fca5a5; }
+.section-torment   .stage-name { color: #fdba74; }
+
+/* progress bar */
+.progress-wrap {
+  flex: 1;
+  margin: 0 8px;
+  height: 4px;
+  background: #2d2d4e;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 2px;
+  background: #4f46e5;
+  transition: width 0.9s linear;
+}
+.stage-row.active .progress-bar { background: #f59e0b; }
+.stage-row.ready  .progress-bar { background: #10b981; width: 100% !important; }
+
+/* timer text */
+.timer-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: right;
+  color: #4b5563;
+}
+.stage-row.active .timer-text { color: #fbbf24; }
+.stage-row.ready  .timer-text { color: #34d399; font-size: 0.68rem; }
+
+/* action button */
+.action-btn {
+  background: #252540;
+  border: 1px solid #3d3d6e;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 0.62rem;
+  padding: 4px 8px;
+  cursor: pointer;
+  margin-left: 6px;
+  white-space: nowrap;
+  min-width: 48px;
+  text-align: center;
+  transition: all 0.15s;
+}
+.action-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+.stage-row.active .action-btn { background: #2a1a00; border-color: #92400e; color: #fbbf24; }
+.stage-row.ready  .action-btn { background: #012a16; border-color: #059669; color: #34d399; }
+
+/* control button: toggle / delete */
+.ctrl-btn {
+  background: transparent;
+  border: 1px solid #2d2d4e;
+  border-radius: 5px;
+  font-size: 0.6rem;
+  padding: 3px 5px;
+  cursor: pointer;
+  margin-left: 5px;
+  white-space: nowrap;
+  min-width: 30px;
+  text-align: center;
+  transition: all 0.15s;
+  color: #374151;
+  flex-shrink: 0;
+}
+.ctrl-btn.toggle-show { color: #6366f1; border-color: #3d3d6e; }
+.ctrl-btn.toggle-show:hover { border-color: #6366f1; color: #a5b4fc; }
+.ctrl-btn.toggle-hide:hover { border-color: #4b5563; color: #9ca3af; }
+.ctrl-btn.delete-btn:hover  { border-color: #ef4444; color: #f87171; }
+
+/* ── Add-stage row ── */
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.stage-select {
+  flex: 1;
+  background: #131325;
+  border: 1px dashed #2d2d4e;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 0.7rem;
+  padding: 5px 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  min-width: 0;
+}
+.stage-select:focus { outline: none; border-color: #4f46e5; color: #e0e0f0; }
+.stage-select option { background: #1a1a2e; }
+.stage-select:disabled { opacity: 0.4; cursor: default; }
+
+.add-btn {
+  background: #131325;
+  border: 1px dashed #2d2d4e;
+  border-radius: 6px;
+  color: #6b7280;
+  font-size: 0.7rem;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.add-btn:hover { border-color: #4f46e5; color: #a5b4fc; }
+.add-btn:disabled { opacity: 0.4; cursor: default; }
+
+.divider {
+  height: 1px;
+  background: #1e1e35;
+  margin: 10px 14px 0;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">
+    <span class="header-icon">⚔️</span>
+    <div class="header-text">
+      <h1>TASKBAR HERO</h1>
+      <p id="cooldownLabel">Boss Drop Cooldown · 14 นาที / กล่อง</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" id="settingsToggle">⚙ ตั้งค่า</button>
+    <button class="header-btn" id="resetAll">🔄 รีเซ็ต</button>
+  </div>
+</div>
+
+<div class="settings-panel hidden" id="settingsPanel">
+  <div class="settings-row">
+    <span class="settings-label">Cooldown</span>
+    <input type="number" class="settings-input" id="cooldownInput" min="1" max="120" value="14">
+    <span class="settings-unit">นาที</span>
+    <button class="settings-save" id="saveCooldown">บันทึก</button>
+  </div>
+  <div class="settings-hint">* เปลี่ยน cooldown มีผลกับตัวจับเวลาใหม่เท่านั้น</div>
+</div>
+
+<div id="app"></div>
+
+<script src="popup.js"></script>
+</body>
+</html>
